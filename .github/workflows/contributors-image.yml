@@ -22,7 +22,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        run: |
+          git init --quiet --object-format=sha256
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags --prune --depth=1 origin "$GITHUB_REF"
+          git checkout --detach FETCH_HEAD
 
       - name: Draw contributor grid
         env:
@@ -43,7 +47,7 @@ jobs:
             exit 0
           fi
           cd out
-          git init -q -b contributors
+          git init -q --object-format=sha256 -b contributors
           git add contributors.svg
           git -c user.name="github-actions[bot]" \
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \

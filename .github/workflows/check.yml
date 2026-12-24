@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: check-${{ github.workflow }}-${{ github.ref }}
@@ -14,7 +15,12 @@ jobs:
     name: Android
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        run: |
+          git init --quiet --object-format=sha256
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags --prune --depth=1 origin "$GITHUB_REF"
+          git checkout --detach FETCH_HEAD
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -55,6 +61,15 @@ jobs:
           name: pineapple-music-dev-debug
           path: app/build/outputs/apk/dev/debug/*.apk
 
+      - name: Build the prod debug APK
+        run: ./gradlew :app:assembleProdDebug -Pbitchord.bundleWear=false
+
+      - name: Upload the prod debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: pineapple-music-prod-debug
+          path: app/build/outputs/apk/prod/debug/*.apk
+
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4
@@ -69,7 +84,13 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        working-directory: ${{ github.workspace }}
+        run: |
+          git init --quiet --object-format=sha256
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags --prune --depth=1 origin "$GITHUB_REF"
+          git checkout --detach FETCH_HEAD
 
       - uses: actions/setup-go@v5
         with:
