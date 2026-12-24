@@ -14,10 +14,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - name: Initialize SHA-256 Git repository
-        run: git init --object-format=sha256
-
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        run: bash .github/scripts/checkout-sha256.sh
       - uses: actions/setup-go@v5
         with:
           go-version-file: backend/go.mod

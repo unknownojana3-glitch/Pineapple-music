@@ -13,11 +13,8 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Initialize SHA-256 Git repository
-        run: git init --object-format=sha256
-
       - name: Checkout repository
-        uses: actions/checkout@v4
+        run: bash .github/scripts/checkout-sha256.sh
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -61,11 +58,14 @@ jobs:
           "
 
       - name: Commit and push if changed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if ! git diff --quiet MAINTAINERS.md; then
             git add MAINTAINERS.md
             git commit -m "chore: update contributors in MAINTAINERS.md [skip ci]"
-            git push
+            git -c "http.extraheader=AUTHORIZATION: bearer $GH_TOKEN" \
+              push origin "HEAD:${GITHUB_REF_NAME}"
           fi
