@@ -39,7 +39,10 @@ jobs:
     name: Android TV
     runs-on: ubuntu-latest
     steps:
+      # Fetch the PR merge ref instead of its synthetic SHA, which may not be fetchable directly.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
