@@ -29,6 +29,7 @@ on:
       - 'gradle.properties'
       - 'gradle/**'
       - '.github/workflows/tv.yml'
+  workflow_dispatch:
 
 concurrency:
   group: tv-${{ github.workflow }}-${{ github.ref }}
@@ -39,6 +40,9 @@ jobs:
     name: Android TV
     runs-on: ubuntu-latest
     steps:
+      - name: Initialize SHA-256 Git repository
+        run: git init --object-format=sha256
+
       # Fetch the PR merge ref instead of its synthetic SHA, which may not be fetchable directly.
       - uses: actions/checkout@v4
         with:

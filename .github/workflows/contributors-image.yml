@@ -21,6 +21,9 @@ jobs:
   draw:
     runs-on: ubuntu-latest
     steps:
+      - name: Initialize SHA-256 Git repository
+        run: git init --object-format=sha256
+
       - name: Checkout repository
         uses: actions/checkout@v4
 
@@ -43,7 +46,7 @@ jobs:
             exit 0
           fi
           cd out
-          git init -q -b contributors
+          git init -q --object-format=sha256 -b contributors
           git add contributors.svg
           git -c user.name="github-actions[bot]" \
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
