@@ -23,7 +23,11 @@ jobs:
     # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
       - name: Checkout repository
-        run: bash .github/scripts/checkout-sha256.sh
+        run: |
+          git init --quiet --object-format=sha256
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags --prune --depth=1 origin "$GITHUB_REF"
+          git checkout --detach FETCH_HEAD
 
       # Runs a single command using the runners shell
       - name: Run a one-line script
