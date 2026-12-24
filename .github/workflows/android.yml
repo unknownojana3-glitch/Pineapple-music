@@ -25,19 +25,49 @@ jobs:
         cache: gradle
 
     - name: Setup Secrets (Keystore & local.properties)
+      env:
+        LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+        LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
+        LISTEN_TOGETHER_SERVER: ${{ secrets.LISTEN_TOGETHER_SERVER }}
+        ADDON_AUTH_SERVER: ${{ secrets.ADDON_AUTH_SERVER }}
+        KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
       run: |
-        echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" > local.properties
-        echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> local.properties
-        echo "LISTEN_TOGETHER_SERVER=${{ secrets.LISTEN_TOGETHER_SERVER }}" >> local.properties
-        echo "ADDON_AUTH_SERVER=${{ secrets.ADDON_AUTH_SERVER }}" >> local.properties
+        set -euo pipefail
+        printf 'LASTFM_API_KEY=%s\n' "$LASTFM_API_KEY" > local.properties
+        printf 'LASTFM_SECRET=%s\n' "$LASTFM_SECRET" >> local.properties
+        printf 'LISTEN_TOGETHER_SERVER=%s\n' "$LISTEN_TOGETHER_SERVER" >> local.properties
+        printf 'ADDON_AUTH_SERVER=%s\n' "$ADDON_AUTH_SERVER" >> local.properties
 
-        echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > bitchord-release.jks
+        if [[ -z "$KEYSTORE_BASE64" || -z "$KEYSTORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
+          echo "::error title=Missing release signing secrets::Set KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD in repository Actions secrets."
+          exit 1
+        fi
+
+        if ! printf '%s' "$KEYSTORE_BASE64" | base64 --decode > bitchord-release.jks; then
+          echo "::error title=Invalid release signing keystore::KEYSTORE_BASE64 must be base64-encoded from the existing release keystore."
+          exit 1
+        fi
+
         {
           echo "storeFile=bitchord-release.jks"
-          echo "storePassword=${{ secrets.KEYSTORE_PASSWORD }}"
-          echo "keyAlias=${{ secrets.KEY_ALIAS }}"
-          echo "keyPassword=${{ secrets.KEY_PASSWORD }}"
+          printf 'storePassword=%s\n' "$KEYSTORE_PASSWORD"
+          printf 'keyAlias=%s\n' "$KEY_ALIAS"
+          printf 'keyPassword=%s\n' "$KEY_PASSWORD"
         } > keystore.properties
+
+    - name: Validate release signing keystore
+      env:
+        KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      run: |
+        if ! keytool -list -keystore bitchord-release.jks \
+          -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null 2>&1; then
+          echo "::error title=Invalid release signing keystore::KEYSTORE_BASE64 must decode to the existing release keystore, and KEYSTORE_PASSWORD and KEY_ALIAS must match it."
+          exit 1
+        fi
 
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
