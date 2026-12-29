@@ -32,7 +32,6 @@ import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.Usb
-import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -93,10 +92,7 @@ internal fun AudioOutputSheet(
 ) {
     val outputs = rememberAudioOutputs()
     val cast by PlayerPlatform.host.castState.collectAsStateWithLifecycle()
-    val watch by PlayerPlatform.host.watchOutput.collectAsStateWithLifecycle()
     val pcs by PlayerPlatform.host.connectOutputs.collectAsStateWithLifecycle()
-    // A watch comes and goes; ask again each time the drawer opens.
-    LaunchedEffect(Unit) { PlayerPlatform.host.refreshWatchOutput() }
 
     PlayerDrawer(
         hazeState = hazeState,
@@ -118,14 +114,6 @@ internal fun AudioOutputSheet(
                     accountName = accountName,
                     onSelect = { PlayerPlatform.host.selectAudioOutput(device.id) },
                 )
-            }
-            // One more place to send the music, listed with the others. The
-            // receivers behind it are chosen in a popup of their own — there
-            // can be any number of them, and they come and go while it is open.
-            // The watch, when one with BitChord on it is in reach: picked
-            // directly, since there is only ever the one.
-            if (watch.available || watch.active) {
-                WatchRow(watch = watch, onClick = { PlayerPlatform.host.selectWatchOutput() })
             }
             // Pineapple Music on a PC on this network, by the PC's own name.
             pcs.forEach { pc ->
@@ -283,20 +271,6 @@ private fun CastRow(cast: CastUi, onClick: () -> Unit) {
     }
 }
 
-/**
- * The BitChord watch app as the speaker. Drawn like an output of this phone —
- * lit, with a check, while it is the one playing — because to the listener that
- * is what it is.
- */
-@Composable
-private fun WatchRow(watch: WatchOutputUi, onClick: () -> Unit) = RemoteRow(
-    icon = Icons.Rounded.Watch,
-    title = watch.name?.takeIf(String::isNotBlank) ?: stringResource(Res.string.watch_output),
-    subtitle = stringResource(if (watch.active) Res.string.audio_output_playing else Res.string.watch_output_subtitle),
-    active = watch.active,
-    onClick = onClick,
-)
-
 /** A PC running Pineapple Music, by its own name, with what it is playing by itself when it is. */
 @Composable
 private fun ConnectRow(pc: ConnectOutputUi, onClick: () -> Unit) = RemoteRow(
@@ -311,7 +285,7 @@ private fun ConnectRow(pc: ConnectOutputUi, onClick: () -> Unit) = RemoteRow(
     onClick = onClick,
 )
 
-/** Another device as the speaker: the watch, a PC. */
+/** Another device as the speaker: a PC. */
 @Composable
 private fun RemoteRow(
     icon: ImageVector,

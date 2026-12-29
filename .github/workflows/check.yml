@@ -14,7 +14,22 @@ jobs:
     name: Android
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository with SHA-256 support
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          git init --object-format=sha256 "$GITHUB_WORKSPACE"
+          git -C "$GITHUB_WORKSPACE" remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            REF="refs/pull/${PR_NUMBER}/head"
+          else
+            REF="$GITHUB_SHA"
+          fi
+          git -C "$GITHUB_WORKSPACE" \
+            -c "http.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" \
+            fetch --depth=1 origin "$REF"
+          git -C "$GITHUB_WORKSPACE" checkout --detach FETCH_HEAD
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -47,7 +62,7 @@ jobs:
         run: ./gradlew :app:testDevDebugUnitTest
 
       - name: Build the dev APK
-        run: ./gradlew :app:assembleDevDebug -Pbitchord.bundleWear=false
+        run: ./gradlew :app:assembleDevDebug
 
       - name: Upload the dev APK
         uses: actions/upload-artifact@v4
@@ -69,7 +84,23 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository with SHA-256 support
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          git init --object-format=sha256 "$GITHUB_WORKSPACE"
+          git -C "$GITHUB_WORKSPACE" remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            REF="refs/pull/${PR_NUMBER}/head"
+          else
+            REF="$GITHUB_SHA"
+          fi
+          git -C "$GITHUB_WORKSPACE" \
+            -c "http.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" \
+            fetch --depth=1 origin "$REF"
+          git -C "$GITHUB_WORKSPACE" checkout --detach FETCH_HEAD
+        working-directory: .
 
       - uses: actions/setup-go@v5
         with:

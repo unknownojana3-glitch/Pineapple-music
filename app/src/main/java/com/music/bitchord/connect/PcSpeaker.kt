@@ -12,17 +12,17 @@ import com.music.bitchord.playback.toMediaItem
 import com.music.bitchord.playback.toSong
 
 /**
- * The desktop app as the speaker: [WatchSpeaker][com.music.bitchord.wear.WatchSpeaker]'s
- * model, the phone's player keeping the queue and held idle while the desktop
- * plays it and owns the clock, which the session player reports.
+ * The desktop plays the phone's queue and owns the clock while the phone's
+ * player keeps the queue held idle; the session player reports the desktop's
+ * state.
  *
- * One difference from the watch: the desktop is handed the *whole* queue (a
- * window of it, [ConnectProtocol.QUEUE_AHEAD] long), not the next two tracks.
- * It plays on by itself when this phone sleeps, leaves the network or is
- * switched off — Spotify's behaviour, and the one a listener at a desk
- * expects. When it moves to a track this phone's queue doesn't have (its own
- * AutoPlay, or someone picking a song at the desk), the phone's queue is
- * rebuilt from the desktop's so the notification still tells the truth.
+ * The desktop is handed the *whole* queue (a window of it,
+ * [ConnectProtocol.QUEUE_AHEAD] long). It plays on by itself when this phone
+ * sleeps, leaves the network or is switched off — Spotify's behaviour, and the
+ * one a listener at a desk expects. When it moves to a track this phone's queue
+ * doesn't have (its own AutoPlay, or someone picking a song at the desk), the
+ * phone's queue is rebuilt from the desktop's so the notification still tells
+ * the truth.
  *
  * Only YouTube tracks travel: a local file or an addon-only track is not
  * something the desktop can open, so those are left out of the queue sent,
