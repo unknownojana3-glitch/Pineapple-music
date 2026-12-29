@@ -339,12 +339,7 @@ private class CastAwareVolume(
         CastController.state.map { it.casting },
         DacVolume.level,
         LanConnect.speakerVolume,
-    ) { values ->
-        val phone = values[0] as Float
-        val receiver = values[1] as Float
-        val casting = values[2] as Boolean
-        val dac = values[3] as Float?
-        val pc = values[4] as Float?
+    ) { phone, receiver, casting, dac, pc ->
         when {
             casting -> receiver
             pc != null -> pc
