@@ -691,21 +691,13 @@ private fun drawRuns(
     return y + 24f
 }
 
-/**
- * The BitChord mark, baseline-aligned with the word beside it.
- *
- * The same vector the app draws everywhere, tinted and given bounds rather than
- * rasterised to a PNG first — a vector drawable renders into an ordinary canvas
- * on every version this app supports, so there is nothing to be gained by
- * keeping a second copy of the logo around at a fixed size.
- */
+/** The Pineapple Music mark, baseline-aligned with the word beside it. */
 internal fun drawLogo(canvas: Canvas, context: Context, right: Float, baseline: Float) {
     val logo = runCatching {
         ResourcesCompat.getDrawable(context.resources, R.drawable.ic_logo, null)
     }.getOrNull() ?: return
     val left = right - LOGO_W
     val top = baseline - LOGO_H
-    logo.setTint(0xE6FFFFFF.toInt())
     logo.setBounds(left.toInt(), top.toInt(), (left + LOGO_W).toInt(), (top + LOGO_H).toInt())
     logo.draw(canvas)
 }
@@ -777,8 +769,8 @@ private const val POSTER_H = 1920
 
 private const val MARGIN = 72f
 
-/** The mark's drawn size. 730×484 in the vector, so this keeps its proportions. */
-private const val LOGO_W = 66f
+/** The square pineapple mark's drawn size. */
+private const val LOGO_W = 44f
 private const val LOGO_H = 44f
 private const val LOGO_GAP = 20f
 
