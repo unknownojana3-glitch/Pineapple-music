@@ -73,11 +73,23 @@ jobs:
         path: app/build/outputs/apk/prod/release/*.apk
         if-no-files-found: error
 
+    - name: Build installable mobile APK
+      if: steps.signing.outputs.status == 'unsigned'
+      run: ./gradlew assembleProdBenchmark
+
+    - name: Upload installable mobile APK
+      if: steps.signing.outputs.status == 'unsigned'
+      uses: actions/upload-artifact@v4
+      with:
+        name: pineapple-music-prod-benchmark-installable
+        path: app/build/outputs/apk/prod/benchmark/*.apk
+        if-no-files-found: error
+
     - name: Report APK signing status
       if: always()
       run: |
         if [ "${{ steps.signing.outputs.status }}" = "signed" ]; then
           echo "Production APK artifacts are signed." >> "$GITHUB_STEP_SUMMARY"
         elif [ "${{ steps.signing.outputs.status }}" = "unsigned" ]; then
-          echo "Production APK artifacts are unsigned because the release keystore is missing or invalid. They cannot update an existing signed installation. Configure valid release signing secrets to produce installable signed APKs." >> "$GITHUB_STEP_SUMMARY"
+          echo "Production release APK artifacts are unsigned because the release keystore is missing or invalid. The installable production-flavor benchmark APK is debug-signed and uses a separate package ID, so it can be installed alongside the official app but cannot update it. Configure valid release signing secrets to produce an update-compatible APK." >> "$GITHUB_STEP_SUMMARY"
         fi
