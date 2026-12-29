@@ -2,8 +2,11 @@ name: Android Release APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, fix/full-app-apk-workflow]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build-prod-release:
@@ -11,7 +14,14 @@ jobs:
 
     steps:
     - name: Checkout Repository
-      uses: actions/checkout@v4
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        git init --object-format=sha256 "$GITHUB_WORKSPACE"
+        git -C "$GITHUB_WORKSPACE" remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+        git -C "$GITHUB_WORKSPACE" -c "http.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" fetch --depth=1 origin "$GITHUB_SHA"
+        git -C "$GITHUB_WORKSPACE" checkout --detach FETCH_HEAD
+        test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)" = "$GITHUB_SHA"
 
     - name: Set up JDK 17
       uses: actions/setup-java@v4
@@ -20,20 +30,38 @@ jobs:
         distribution: 'temurin'
         cache: gradle
 
-    - name: Setup Secrets (Keystore & local.properties)
+    - name: Setup build properties and validate release keystore
+      id: signing
+      env:
+        RELEASE_KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        RELEASE_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        RELEASE_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
       run: |
         echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" > local.properties
         echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> local.properties
         echo "LISTEN_TOGETHER_SERVER=${{ secrets.LISTEN_TOGETHER_SERVER }}" >> local.properties
         echo "ADDON_AUTH_SERVER=${{ secrets.ADDON_AUTH_SERVER }}" >> local.properties
 
-        echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > bitchord-release.jks
-        {
-          echo "storeFile=bitchord-release.jks"
-          echo "storePassword=${{ secrets.KEYSTORE_PASSWORD }}"
-          echo "keyAlias=${{ secrets.KEY_ALIAS }}"
-          echo "keyPassword=${{ secrets.KEY_PASSWORD }}"
-        } > keystore.properties
+        if [ -z "$RELEASE_KEYSTORE_BASE64" ]; then
+          echo "::warning::Release signing secrets are missing; building an unsigned APK."
+          echo "status=unsigned" >> "$GITHUB_OUTPUT"
+        elif ! printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks" 2>/dev/null; then
+          echo "::warning::KEYSTORE_BASE64 is not valid base64; building an unsigned APK."
+          echo "status=unsigned" >> "$GITHUB_OUTPUT"
+        elif ! keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass "$RELEASE_KEYSTORE_PASSWORD" -alias "$RELEASE_KEY_ALIAS" >/dev/null 2>&1; then
+          echo "::warning::The configured release keystore, password, or alias is invalid; building an unsigned APK."
+          echo "status=unsigned" >> "$GITHUB_OUTPUT"
+        else
+          mv "$RUNNER_TEMP/release.jks" bitchord-release.jks
+          {
+            echo "storeFile=bitchord-release.jks"
+            echo "storePassword=$RELEASE_KEYSTORE_PASSWORD"
+            echo "keyAlias=$RELEASE_KEY_ALIAS"
+            echo "keyPassword=$RELEASE_KEY_PASSWORD"
+          } > keystore.properties
+          echo "status=signed" >> "$GITHUB_OUTPUT"
+        fi
 
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
@@ -44,23 +72,41 @@ jobs:
     - name: Upload APK Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: pineapple-music-prod-release-signed
+        name: pineapple-music-prod-release-${{ steps.signing.outputs.status }}
         path: app/build/outputs/apk/prod/release/*.apk
+        if-no-files-found: error
 
-    # Built by the same assembleProdRelease, with the same key. The watch app
-    # only pairs with a phone app signed by the same key, so a prod watch APK
-    # for these phone builds can only come from here, never a local build.
+    - name: Build installable mobile APK
+      if: steps.signing.outputs.status == 'unsigned'
+      run: ./gradlew assembleProdBenchmark
+
+    - name: Upload installable mobile APK
+      if: steps.signing.outputs.status == 'unsigned'
+      uses: actions/upload-artifact@v4
+      with:
+        name: pineapple-music-prod-benchmark-installable
+        path: app/build/outputs/apk/prod/benchmark/*.apk
+        if-no-files-found: error
+
     - name: Upload Wear OS APK Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: pineapple-music-wear-prod-release-signed
+        name: pineapple-music-wear-prod-release-${{ steps.signing.outputs.status }}
         path: wearos/build/outputs/apk/prod/release/*.apk
+        if-no-files-found: error
 
-    # The same assembleProdRelease builds the TV app too, with the same key, so
-    # release TV APKs come from this run instead of a local machine.
     - name: Upload Android TV APK Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: pineapple-music-tv-prod-release-signed
+        name: pineapple-music-tv-prod-release-${{ steps.signing.outputs.status }}
         path: tv/build/outputs/apk/prod/release/*.apk
         if-no-files-found: error
+
+    - name: Report APK signing status
+      if: always()
+      run: |
+        if [ "${{ steps.signing.outputs.status }}" = "signed" ]; then
+          echo "Production APK artifacts are signed." >> "$GITHUB_STEP_SUMMARY"
+        elif [ "${{ steps.signing.outputs.status }}" = "unsigned" ]; then
+          echo "Production release APK artifacts are unsigned because the release keystore is missing or invalid. The installable production-flavor benchmark APK is debug-signed and uses a separate package ID, so it can be installed alongside the official app but cannot update it. Configure valid release signing secrets to produce an update-compatible APK." >> "$GITHUB_STEP_SUMMARY"
+        fi
