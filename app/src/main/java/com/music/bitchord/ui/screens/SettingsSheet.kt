@@ -2243,6 +2243,7 @@ fun SettingsScreen(
                     .padding(top = 24.dp, bottom = 8.dp),
             )
         }
+    }
 
     // Everything in the Cached songs folder goes with it, so say so first.
     if (confirmClearSongCache) {
