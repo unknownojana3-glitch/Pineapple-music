@@ -258,7 +258,6 @@ private fun layoutStory(
         if (mark != null) {
             val markH = 22f
             val markW = markH * mark.intrinsicWidth / mark.intrinsicHeight.coerceAtLeast(1)
-            mark.setTint(0x99FFFFFF.toInt())
             mark.setBounds(
                 brandX.toInt(), (baseline - markH).toInt(),
                 (brandX + markW).toInt(), baseline.toInt(),
