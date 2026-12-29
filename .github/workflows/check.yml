@@ -14,7 +14,15 @@ jobs:
     name: Android
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        env:
+          CHECKOUT_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          CHECKOUT_REF: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        run: |
+          git init --object-format=sha256
+          git remote add origin "https://github.com/${CHECKOUT_REPOSITORY}.git"
+          git fetch --depth=1 origin "refs/heads/${CHECKOUT_REF}"
+          git checkout --detach FETCH_HEAD
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -46,14 +54,14 @@ jobs:
       - name: Tests
         run: ./gradlew :app:testDevDebugUnitTest
 
-      - name: Build the dev APK
-        run: ./gradlew :app:assembleDevDebug -Pbitchord.bundleWear=false
+      - name: Build the prod APK
+        run: ./gradlew :app:assembleProdDebug -Pbitchord.bundleWear=false
 
-      - name: Upload the dev APK
+      - name: Upload the prod APK
         uses: actions/upload-artifact@v4
         with:
-          name: pineapple-music-dev-debug
-          path: app/build/outputs/apk/dev/debug/*.apk
+          name: pineapple-music-prod-debug
+          path: app/build/outputs/apk/prod/debug/*.apk
 
       - name: Upload test reports
         if: failure()
@@ -69,7 +77,16 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        working-directory: .
+        env:
+          CHECKOUT_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          CHECKOUT_REF: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        run: |
+          git init --object-format=sha256
+          git remote add origin "https://github.com/${CHECKOUT_REPOSITORY}.git"
+          git fetch --depth=1 origin "refs/heads/${CHECKOUT_REF}"
+          git checkout --detach FETCH_HEAD
 
       - uses: actions/setup-go@v5
         with:
