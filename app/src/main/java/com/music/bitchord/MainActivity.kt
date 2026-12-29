@@ -183,7 +183,6 @@ import com.music.bitchord.ui.navigation.AppRoute
 import com.music.bitchord.ui.screens.EqualizerPresetPage
 import com.music.bitchord.ui.screens.SettingsChoicePage
 import com.music.bitchord.ui.components.SpotifyImportAlert
-import com.music.bitchord.ui.screens.WearOsScreen
 import com.music.bitchord.ui.screens.DriveBackupScreen
 import com.music.bitchord.ui.screens.DriveDevicesScreen
 import com.music.bitchord.ui.screens.DriveBackupAlerts
@@ -3306,8 +3305,6 @@ private fun BitChordApp(
                                     onCleared = { navigator.pop() },
                                     contentPadding = listPadding,
                                 )
-                            } else if (pageRoute == AppRoute.WearOs) {
-                                WearOsScreen(contentPadding = listPadding)
                             } else if (pageRoute == AppRoute.Connect) {
                                 com.music.bitchord.ui.screens.ConnectScreen(contentPadding = listPadding)
                             } else if (pageRoute == AppRoute.DriveBackup) {
@@ -3384,7 +3381,6 @@ private fun BitChordApp(
                                     onTranslationLanguage = { showTranslationLanguage = true },
                                     onSources = { navigator.push(AppRoute.Sources) },
                                     onListenTogether = { navigator.push(AppRoute.ListenTogether) },
-                                    onWearOs = { navigator.push(AppRoute.WearOs) },
                                     onConnect = { navigator.push(AppRoute.Connect) },
                                     onSpotifyCanvasAuth = { showSpotifyCanvasAuth = true },
                                     onAppLanguage = { showAppLanguage = true },
@@ -4093,7 +4089,6 @@ private fun BitChordApp(
                             AppRoute.AccountScrobbling -> stringResource(R.string.account_scrobbling)
                             AppRoute.Sources -> stringResource(R.string.sources)
                             AppRoute.ListenTogether -> stringResource(R.string.listen_together)
-                            AppRoute.WearOs -> stringResource(R.string.wear_os_page_title)
                             AppRoute.Connect -> stringResource(R.string.connect_to_pc)
                             AppRoute.DriveBackup -> stringResource(R.string.drive_backup_title)
                             AppRoute.DriveDevices -> stringResource(R.string.drive_devices_title)
@@ -6961,8 +6956,8 @@ private fun LastfmSignInHost(hazeState: HazeState, onClose: () -> Unit) {
  */
 /**
  * The stream ceiling addon rows in search are dimmed against. Collected rather
- * than read once, so they re-dim the moment the quality setting, the connection
- * or the watch's cap moves. Its own composable to keep [BitChordApp] under the
+ * than read once, so they re-dim the moment the quality setting or the
+ * connection moves. Its own composable to keep [BitChordApp] under the
  * JVM's limit on the size of one method.
  */
 @Composable
@@ -6970,7 +6965,6 @@ private fun collectAddonCeiling() = AppSettings.ceilingFor(
     wifi = AppSettings.audioQualityWifi.collectAsStateWithLifecycle().value,
     cellular = AppSettings.audioQualityCellular.collectAsStateWithLifecycle().value,
     metered = AppSettings.meteredConnection.collectAsStateWithLifecycle().value,
-    override = AppSettings.streamCeilingOverride.collectAsStateWithLifecycle().value,
 )
 
 @Composable
