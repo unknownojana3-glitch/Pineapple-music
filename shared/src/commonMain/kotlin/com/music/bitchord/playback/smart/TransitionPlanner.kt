@@ -50,6 +50,20 @@ import kotlin.math.roundToLong
 /** Which crossfade behaviour the listener asked for. */
 enum class CrossfadeMode { STANDARD, SMART }
 
+/** A listener-selectable strategy for Automix. */
+enum class AutomixMixStyle {
+    SMOOTH_CROSSFADE,
+    BEAT_MATCH,
+    PHRASE_MATCH,
+    HARMONIC_MIX,
+    VOCAL_AWARE_MIX,
+    INSTRUMENTAL_TRANSITION,
+    ENERGY_TRANSITION,
+    BASS_SWAP,
+    AMBIENT_BLEND,
+    CLEAN_DJ_TRANSITION,
+}
+
 /**
  * The minimal facts about a queue item the planner needs, independent of
  * Media3's `MediaItem` — kept separate so this file stays pure and testable
@@ -1404,6 +1418,8 @@ private fun analysisReadyForTrack(analysis: TrackAnalysis, track: TransitionTrac
  * @param mixWindow Confine the mix to the last and first [MIX_WINDOW_SECONDS] of the pair — see
  *   [clampToMixWindow]. The desktop asks for it; the phone leaves it off, so its plans are
  *   unchanged.
+ * @param mixStyle the Automix strategy. Styles that need unavailable analysis
+ *   fall back to a normal equal-power transition rather than guessing.
  */
 fun planTransition(
     analysis: TrackAnalysis = TrackAnalysis(),
@@ -1419,7 +1435,28 @@ fun planTransition(
     advanced: Boolean = false,
     phraseBars: Int = 0,
     mixWindow: Boolean = false,
+    mixStyle: AutomixMixStyle = AutomixMixStyle.ENERGY_TRANSITION,
 ): TransitionPlan {
+    val length = max(duration.orZero(), trackDurationSeconds(currentTrack))
+    val playbackTime = max(0.0, currentTime.orZero())
+    val selectedAutomix = mode == CrossfadeMode.SMART
+    val harmonicDataAvailable = trustedKey(analysis).isNotEmpty() &&
+        trustedKey(nextAnalysis).isNotEmpty()
+    val harmonicMatch = harmonicDataAvailable &&
+        harmonicallyCompatible(trustedKey(analysis), trustedKey(nextAnalysis))
+    val harmonicFallback = selectedAutomix &&
+        mixStyle == AutomixMixStyle.HARMONIC_MIX &&
+        !harmonicMatch
+    val effectiveMode = when {
+        !selectedAutomix -> mode
+        mixStyle == AutomixMixStyle.SMOOTH_CROSSFADE ||
+            mixStyle == AutomixMixStyle.AMBIENT_BLEND || harmonicFallback -> CrossfadeMode.STANDARD
+        else -> mode
+    }
+    val effectiveFadeSeconds = when (mixStyle) {
+        AutomixMixStyle.AMBIENT_BLEND -> 12.0
+        else -> fadeSeconds
+    }
     val plan = planTransitionInner(
         analysis = analysis,
         nextAnalysis = nextAnalysis,
@@ -1427,18 +1464,37 @@ fun planTransition(
         nextTrack = nextTrack,
         currentTime = currentTime,
         duration = duration,
-        fadeSeconds = fadeSeconds,
+        fadeSeconds = effectiveFadeSeconds,
         minFadeSeconds = minFadeSeconds,
-        mode = mode,
+        mode = effectiveMode,
         albumSequential = albumSequential,
         advanced = advanced,
-        phraseBars = phraseBars,
+        phraseBars = if (selectedAutomix && mixStyle == AutomixMixStyle.PHRASE_MATCH) {
+            PHRASE_BARS_SHORT
+        } else {
+            phraseBars
+        },
+        energyAware = !selectedAutomix || mixStyle == AutomixMixStyle.ENERGY_TRANSITION,
     )
-    if (!mixWindow) return plan
+    val styledPlan = when {
+        !selectedAutomix || plan.blocked -> plan
+        mixStyle == AutomixMixStyle.BASS_SWAP && plan.transitionStyle != TransitionStyle.DJ_BLEND ->
+            standardTransition(length, playbackTime, fadeSeconds, minFadeSeconds, "bass-swap-fallback")
+        mixStyle == AutomixMixStyle.CLEAN_DJ_TRANSITION && plan.transitionStyle == TransitionStyle.DJ_FILTER ->
+            standardTransition(length, playbackTime, fadeSeconds, minFadeSeconds, "clean-dj-fallback")
+        mixStyle == AutomixMixStyle.VOCAL_AWARE_MIX &&
+            plan.vocalOverlap > VOCAL_REROUTE_OVERLAP ->
+            standardTransition(length, playbackTime, fadeSeconds, minFadeSeconds, "vocal-aware-fallback")
+        mixStyle == AutomixMixStyle.INSTRUMENTAL_TRANSITION &&
+            plan.vocalOverlap > VOCAL_REROUTE_OVERLAP ->
+            standardTransition(length, playbackTime, fadeSeconds, minFadeSeconds, "instrumental-fallback")
+        else -> plan
+    }
+    if (!mixWindow) return styledPlan
     return clampToMixWindow(
-        plan,
-        length = max(duration.orZero(), trackDurationSeconds(currentTrack)),
-        playbackTime = max(0.0, currentTime.orZero()),
+        styledPlan,
+        length = length,
+        playbackTime = playbackTime,
     )
 }
 
@@ -1481,6 +1537,7 @@ private fun planTransitionInner(
     albumSequential: Boolean = false,
     advanced: Boolean = false,
     phraseBars: Int = 0,
+    energyAware: Boolean = true,
 ): TransitionPlan {
     val length = max(duration.orZero(), trackDurationSeconds(currentTrack))
     val playbackTime = max(0.0, currentTime.orZero())
@@ -1642,7 +1699,9 @@ private fun planTransitionInner(
         }
 
     val traits = if (advanced) PairTraits(analysis, nextAnalysis) else null
-    val primary = mixPlan(analysis, nextAnalysis, mixAnchor, mixOutAnchor.type, nextLength, traits)
+    val primary = mixPlan(
+        analysis, nextAnalysis, mixAnchor, mixOutAnchor.type, nextLength, traits, energyAware,
+    )
     // An exit where the outgoing track is still singing over the incoming one
     // is worth trading for another the analysis ranked, if one halves the
     // collision. Only planned while it could still be taken: once the playhead
@@ -1654,7 +1713,7 @@ private fun planTransitionInner(
         rankedMixOuts.asSequence()
             .filter { abs(it.time - mixAnchor) > 1.0 && it.time <= length }
             .take(MAX_REROUTE_CANDIDATES)
-            .map { mixPlan(analysis, nextAnalysis, it.time, it.type, nextLength, traits) }
+            .map { mixPlan(analysis, nextAnalysis, it.time, it.type, nextLength, traits, energyAware) }
             .filter { playbackTime < it.transitionStart }
             .minByOrNull { it.vocalOverlap }
             ?.takeIf { it.vocalOverlap <= primary.vocalOverlap * VOCAL_REROUTE_GAIN }
@@ -1686,6 +1745,7 @@ private fun mixPlan(
     mixOutType: String,
     nextLength: Double,
     traits: PairTraits?,
+    energyAware: Boolean,
 ): TransitionPlan {
     val currentBpm = analysis.bpm.orZero()
     val nextBpm = nextAnalysis.bpm.orZero()
@@ -1695,7 +1755,7 @@ private fun mixPlan(
     } else {
         FilterTransitionVariant.SWEEP
     }
-    val energy = if (traits != null) {
+    val energy = if (traits != null && energyAware) {
         energyScale(analysis, nextAnalysis, traits, mixAnchor, gridBeatSeconds)
     } else {
         1.0

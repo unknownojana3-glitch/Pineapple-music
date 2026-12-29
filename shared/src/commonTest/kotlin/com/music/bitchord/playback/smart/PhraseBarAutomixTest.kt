@@ -73,6 +73,26 @@ class PhraseBarAutomixTest {
     }
 
     @Test
+    fun phraseMatchStyleChoosesAnEightBarPlan() {
+        val current = track("a", 120.0, "C major", vocal = 0.1)
+        val next = track("b", 120.0, "C major", vocal = 0.1)
+        val plan = planTransition(
+            analysis = current,
+            nextAnalysis = next,
+            currentTrack = TransitionTrackInfo("a", 200_000),
+            nextTrack = TransitionTrackInfo("b", 200_000),
+            currentTime = 10.0,
+            duration = 200.0,
+            mode = CrossfadeMode.SMART,
+            advanced = true,
+            mixStyle = AutomixMixStyle.PHRASE_MATCH,
+        )
+
+        assertEquals(32, plan.transitionBeats)
+        assertEquals("before-phrase-8-bar", plan.reason)
+    }
+
+    @Test
     fun sixteenBarsIsExactlySixteenBarsOnTheGrid() {
         val current = track("a", 120.0, "C major", vocal = 0.1)
         val next = track("b", 120.0, "C major", vocal = 0.1)
@@ -95,6 +115,91 @@ class PhraseBarAutomixTest {
         assertEquals(TransitionStyle.DJ_BLEND, plan.transitionStyle)
         assertEquals(120.0 / 111.0, plan.incomingPlaybackRate, 1e-3)
         assertEquals(1.0, plan.outgoingPlaybackRate, "an audible deck must never change speed")
+    }
+
+    @Test
+    fun selectedStylesUseTheirOwnSafeFallbacks() {
+        val current = track("a", 120.0, "C major", vocal = 0.1)
+        val next = track("b", 94.0, "C major", vocal = 0.1)
+        fun styled(style: AutomixMixStyle) = planTransition(
+            analysis = current,
+            nextAnalysis = next,
+            currentTrack = TransitionTrackInfo("a", 200_000),
+            nextTrack = TransitionTrackInfo("b", 200_000),
+            currentTime = 10.0,
+            duration = 200.0,
+            mode = CrossfadeMode.SMART,
+            advanced = true,
+            mixStyle = style,
+        )
+
+        assertEquals(TransitionStyle.DJ_FILTER, styled(AutomixMixStyle.BEAT_MATCH).transitionStyle)
+        assertEquals("clean-dj-fallback", styled(AutomixMixStyle.CLEAN_DJ_TRANSITION).reason.removePrefix("before-").removeSuffix("-window"))
+        assertEquals("bass-swap-fallback", styled(AutomixMixStyle.BASS_SWAP).reason.removePrefix("before-").removeSuffix("-window"))
+    }
+
+    @Test
+    fun smoothAndAmbientStylesAreEqualPowerWithDifferentDurations() {
+        val current = track("a", 120.0, "C major", vocal = 0.1)
+        val next = track("b", 120.0, "C major", vocal = 0.1)
+        fun styled(style: AutomixMixStyle) = planTransition(
+            analysis = current,
+            nextAnalysis = next,
+            currentTrack = TransitionTrackInfo("a", 200_000),
+            nextTrack = TransitionTrackInfo("b", 200_000),
+            currentTime = 10.0,
+            duration = 200.0,
+            fadeSeconds = 6.0,
+            mode = CrossfadeMode.SMART,
+            advanced = true,
+            mixStyle = style,
+        )
+        val smooth = styled(AutomixMixStyle.SMOOTH_CROSSFADE)
+        val ambient = styled(AutomixMixStyle.AMBIENT_BLEND)
+
+        assertEquals(TransitionStyle.EQUAL_POWER, smooth.transitionStyle)
+        assertEquals(6.0, smooth.fadeSeconds, 1e-6)
+        assertEquals(TransitionStyle.EQUAL_POWER, ambient.transitionStyle)
+        assertEquals(12.0, ambient.fadeSeconds, 1e-6)
+    }
+
+    @Test
+    fun harmonicStyleFallsBackWhenEitherKeyIsUnknown() {
+        val current = track("a", 120.0, "C major", vocal = 0.1)
+        val next = track("b", 120.0, "", vocal = 0.1).copy(keyConfidence = 0.0)
+        val plan = planTransition(
+            analysis = current,
+            nextAnalysis = next,
+            currentTrack = TransitionTrackInfo("a", 200_000),
+            nextTrack = TransitionTrackInfo("b", 200_000),
+            currentTime = 10.0,
+            duration = 200.0,
+            mode = CrossfadeMode.SMART,
+            advanced = true,
+            mixStyle = AutomixMixStyle.HARMONIC_MIX,
+        )
+
+        assertEquals(TransitionStyle.EQUAL_POWER, plan.transitionStyle)
+        assertEquals("before-standard-window", plan.reason)
+    }
+
+    @Test
+    fun harmonicStyleAllowsACompatibleAnalyzedPair() {
+        val current = track("a", 120.0, "C major", vocal = 0.1)
+        val next = track("b", 124.0, "C major", vocal = 0.1)
+        val plan = planTransition(
+            analysis = current,
+            nextAnalysis = next,
+            currentTrack = TransitionTrackInfo("a", 200_000),
+            nextTrack = TransitionTrackInfo("b", 200_000),
+            currentTime = 10.0,
+            duration = 200.0,
+            mode = CrossfadeMode.SMART,
+            advanced = true,
+            mixStyle = AutomixMixStyle.HARMONIC_MIX,
+        )
+
+        assertEquals(TransitionStyle.DJ_BLEND, plan.transitionStyle)
     }
 
     @Test

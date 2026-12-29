@@ -41,6 +41,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -263,6 +264,20 @@ object AudioCache {
             AppSettings.audioCacheLimitBytes.collect { maxBytes ->
                 evictor.maxBytes = maxBytes
                 evictor.applyNow(cache)
+            }
+        }
+        scope.launch {
+            combine(
+                AppSettings.smartBufferingEnabled,
+                AppSettings.smartBufferingWifiOnly,
+                AppSettings.meteredConnection,
+            ) { enabled, wifiOnly, metered ->
+                enabled && (!wifiOnly || metered == false)
+            }.collect { allowed ->
+                if (!allowed) {
+                    cancel()
+                    cancelDirect()
+                }
             }
         }
     }
@@ -1396,6 +1411,11 @@ object AudioCache {
      * of skips only wherever the listener actually lands is worth chasing.
      */
     fun prefetchQueue(upcoming: List<Upcoming>) {
+        if (!bufferingAllowed()) {
+            cancel()
+            cancelDirect()
+            return
+        }
         val mediaIds = upcoming.map { it.mediaId }
         if (mediaIds == pendingQueue) return
         android.util.Log.d("BCFetchDebug", "prefetchQueue: head ${pendingQueue.firstOrNull()} -> ${mediaIds.firstOrNull()}")
@@ -1523,6 +1543,10 @@ object AudioCache {
      */
     fun prefetchDirect(upcoming: Upcoming) {
         directJob?.cancel()
+        if (!bufferingAllowed()) {
+            directJob = null
+            return
+        }
         val id = upcoming.mediaId
         // A source-backed row resolves through its own source when opened, and
         // a downloaded or reverted track never reads this entry at all.
@@ -1567,6 +1591,10 @@ object AudioCache {
         directJob?.cancel()
         directJob = null
     }
+
+    private fun bufferingAllowed(): Boolean =
+        AppSettings.smartBufferingEnabled.value &&
+            (!AppSettings.smartBufferingWifiOnly.value || AppSettings.meteredConnection.value == false)
 
     /**
      * A queued track as read-ahead needs it.
