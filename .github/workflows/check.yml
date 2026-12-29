@@ -100,6 +100,7 @@ jobs:
             -c "http.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" \
             fetch --depth=1 origin "$REF"
           git -C "$GITHUB_WORKSPACE" checkout --detach FETCH_HEAD
+        working-directory: .
 
       - uses: actions/setup-go@v5
         with:
