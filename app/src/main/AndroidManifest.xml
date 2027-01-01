@@ -85,7 +85,7 @@
         android:localeConfig="@xml/locales_config"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.BitChord"
+        android:theme="@style/Theme.PineappleMusic"
         tools:targetApi="34">
 
         <!--
@@ -122,9 +122,9 @@
             android:resource="@xml/automotive_app_desc" />
         <meta-data
             android:name="com.google.android.gms.car.application.theme"
-            android:resource="@style/Theme.BitChord.Car" />
+            android:resource="@style/Theme.PineappleMusic.Car" />
         <!--
-          The BitChord mark Android Auto tints onto its own surfaces, such as the
+          The Pineapple Music mark Android Auto tints onto its own surfaces, such as the
           dashboard's media card; without it the card shows an empty square.
           The notification's silhouette is already the single-colour form it needs.
         -->
@@ -155,7 +155,7 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
-            android:theme="@style/Theme.BitChord">
+            android:theme="@style/Theme.PineappleMusic">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <!--

@@ -154,7 +154,7 @@ object TvAuthServer {
                 when {
                     // 1. API: Get Current Status
                     path == "/api/status" -> {
-                        val status = statusProvider?.invoke() ?: TvRemoteStatus(false, "No Song Playing", "BitChord TV", null, 0, 0)
+                        val status = statusProvider?.invoke() ?: TvRemoteStatus(false, "No Song Playing", "Pineapple Music TV", null, 0, 0)
                         val json = JSONObject().apply {
                             put("isPlaying", status.isPlaying)
                             put("title", status.title)
@@ -365,7 +365,7 @@ body { background: #08080B; color: #FFF; font-family: -apple-system, BlinkMacSys
 <body>
 <div class="header">
   <div class="logo-badge">♪</div>
-  <h1>BitChord TV Remote</h1>
+  <h1>Pineapple Music TV Remote</h1>
 </div>
 
 <div class="card">
@@ -373,7 +373,7 @@ body { background: #08080B; color: #FFF; font-family: -apple-system, BlinkMacSys
     <img id="trackArt" class="art" src="" style="display:none;" />
     <div class="info">
       <div id="trackTitle" class="title">Loading TV...</div>
-      <div id="trackArtist" class="artist">Connecting to BitChord TV</div>
+      <div id="trackArtist" class="artist">Connecting to Pineapple Music TV</div>
     </div>
   </div>
   <div class="progress-bar" id="pBar" onclick="handleSeek(event)">
@@ -418,7 +418,7 @@ function fmtTime(ms) {
 function updateStatus() {
   fetch('/api/status').then(r => r.json()).then(data => {
     document.getElementById('trackTitle').innerText = data.title || "No Song Playing";
-    document.getElementById('trackArtist').innerText = data.artist || "BitChord TV";
+    document.getElementById('trackArtist').innerText = data.artist || "Pineapple Music TV";
     let art = document.getElementById('trackArt');
     if (data.artworkUrl) { art.src = data.artworkUrl; art.style.display = 'block'; } else { art.style.display = 'none'; }
     document.getElementById('playBtn').innerText = data.isPlaying ? '❚❚' : '▶';
@@ -534,7 +534,7 @@ body { background: #08080B; color: #FFF; font-family: -apple-system, sans-serif;
 <div class="card">
   <div style="font-size: 48px; margin-bottom: 12px;">✅</div>
   <h1 style="font-size: 22px; font-weight: bold; margin-bottom: 8px;">Paired Successfully!</h1>
-  <p style="font-size: 14px; color: #AAA;">Your BitChord TV is now connected. You can now use the mobile remote to control playback.</p>
+  <p style="font-size: 14px; color: #AAA;">Your Pineapple Music TV is now connected. You can now use the mobile remote to control playback.</p>
   <a href="/remote" class="btn">📱 Open TV Remote</a>
 </div>
 </body>

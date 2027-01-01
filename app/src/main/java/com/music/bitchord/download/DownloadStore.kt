@@ -54,10 +54,13 @@ import java.util.Locale
  */
 object DownloadStore {
 
-    private const val TAG = "BitChord"
+    private const val TAG = "PineappleMusic"
 
     /** The subfolder of Music that everything lands in. */
-    const val FOLDER = "BitChord"
+    const val FOLDER = "Pineapple Music"
+
+    /** Existing downloads stay discoverable after the exported folder is rebranded. */
+    val LEGACY_FOLDERS = listOf("BitChord")
 
     private val relativePath = "${Environment.DIRECTORY_MUSIC}/$FOLDER"
 
