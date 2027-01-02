@@ -8,12 +8,12 @@ import android.content.pm.PackageManager
  * The home-screen icon choices. Each is an `<activity-alias>` in the manifest
  * carrying the launcher intent filter; exactly one is enabled at a time.
  *
- * The first two aliases are retained so existing Default and Monochrome
- * selections survive updates.
+ * The existing aliases are retained so saved launcher selections survive
+ * updates while their artwork is replaced with the Pineapple Music options.
  */
 enum class AppIcon(val alias: String, val iconRes: Int, val labelRes: Int, val previewRes: Int? = null) {
-    Default("LauncherDefault", R.mipmap.ic_launcher, R.string.app_icon_default),
-    Monochrome("LauncherMonochrome", R.mipmap.ic_monochrome, R.string.app_icon_monochrome);
+    PineapplePhoto("LauncherDefault", R.mipmap.ic_launcher, R.string.app_icon_pineapple_photo),
+    PineappleLogo("LauncherMonochrome", R.mipmap.ic_pineapple_logo, R.string.app_icon_pineapple_logo);
 
     private fun component(context: Context) =
         ComponentName(context.packageName, "com.music.bitchord.$alias")
@@ -21,7 +21,7 @@ enum class AppIcon(val alias: String, val iconRes: Int, val labelRes: Int, val p
     companion object {
         fun ensureValid(context: Context) {
             val pm = context.packageManager
-            val default = entries[0]
+            val default = PineapplePhoto
             val enabled = entries.filter {
                 pm.getComponentEnabledSetting(it.component(context)) ==
                     PackageManager.COMPONENT_ENABLED_STATE_ENABLED
@@ -40,7 +40,7 @@ enum class AppIcon(val alias: String, val iconRes: Int, val labelRes: Int, val p
             return entries.firstOrNull {
                 pm.getComponentEnabledSetting(it.component(context)) ==
                     PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-            } ?: Default
+            } ?: PineapplePhoto
         }
 
         /** Enables [icon] before disabling the rest so there is never a moment with no launcher entry. */

@@ -317,8 +317,8 @@
             android:name=".LauncherMonochrome"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_monochrome"
-            android:roundIcon="@mipmap/ic_monochrome"
+            android:icon="@mipmap/ic_pineapple_logo"
+            android:roundIcon="@mipmap/ic_pineapple_logo"
             android:label="@string/app_name"
             android:targetActivity=".MainActivity">
             <intent-filter>
