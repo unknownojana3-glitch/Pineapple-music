@@ -44,7 +44,7 @@ val LocalAmbient = compositionLocalOf { Ambient() }
 /**
  * The player as the always-on display shows it — the way Spotify's watch app
  * does: the time at the top (the scaffold's own clock), the song and artist in
- * the middle, BitChord's mark at the bottom, and nothing else.
+ * the middle, Pineapple Music's mark at the bottom, and nothing else.
  *
  * Built to the AOD rules rather than dimmed from the live screen: black, text
  * and one small glyph, so a few percent of pixels are lit; no cover, no mesh,
@@ -115,5 +115,5 @@ fun AmbientPlayer(np: NowPlaying, ambient: Ambient) {
     }
 }
 
-/** ic_logo's viewport, 730 x 484 — as the phone's Home draws it. */
-private const val LOGO_ASPECT = 730f / 484f
+/** The square pineapple mark used by the phone's launcher icon. */
+private const val LOGO_ASPECT = 1f

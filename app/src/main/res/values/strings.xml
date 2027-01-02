@@ -192,7 +192,7 @@
     <string name="widget_previous">Previous</string>
     <string name="widget_artwork">Album art</string>
     <string name="widget_nothing_played">Nothing played yet</string>
-    <string name="widget_open_bitchord">Open Pineapple Music</string>
+    <string name="widget_open_pineapple_music">Open Pineapple Music</string>
     <string name="widget_preview_title">Song title</string>
     <string name="widget_preview_artist">Artist</string>
     <string name="widget_pill_label">Now playing 4×1</string>
@@ -360,7 +360,8 @@
     <string name="show_listen_together_button_subtitle">Off, the player shows only the audio output button between lyrics and the queue</string>
     <string name="app_icon">App icon</string>
     <string name="app_icon_default">Default</string>
-    <string name="app_icon_monochrome" translatable="false">Monochrome</string>
+    <string name="app_icon_pineapple_photo" translatable="false">Pineapple Photo</string>
+    <string name="app_icon_pineapple_logo" translatable="false">Pineapple Logo</string>
     <string name="app_icon_liquid_glass" translatable="false">Liquid Glass</string>
     <string name="app_icon_liquid_glass_dark" translatable="false">Liquid Glass Dark</string>
     <string name="app_icon_liquid_glass_clear" translatable="false">Liquid Glass Clear</string>
@@ -423,6 +424,10 @@
     <string name="hide_lyrics_preview_subtitle">Hides the lyrics line on the main player screen</string>
     <string name="lyrics_sources">Lyrics sources</string>
     <string name="song_cache_limit">Song cache limit</string>
+    <string name="smart_buffering">Smart track buffering</string>
+    <string name="smart_buffering_subtitle">Prefetch the next track ahead of playback; current playback keeps caching as before</string>
+    <string name="smart_buffering_wifi_only">Buffer on Wi-Fi only</string>
+    <string name="smart_buffering_wifi_only_subtitle">Stops background prefetch while the connection is metered or unknown</string>
     <string name="clear_song_cache">Clear song cache</string>
     <string name="clear_song_cache_subtitle">Frees space used by downloaded audio</string>
     <string name="clear_image_cache">Clear image cache</string>
@@ -587,7 +592,7 @@
     <string name="shared_link">Shared link</string>
     <string name="opened_file">Opened file</string>
     <string name="radio_started">%1$s radio started</string>
-    <string name="saved_to_bitchord_folder">Saved to Music/BitChord</string>
+    <string name="saved_to_pineapple_folder">Saved to Music/Pineapple Music</string>
     <string name="nothing_downloading">Nothing downloading</string>
     <string name="nothing_to_explore">Nothing to explore right now</string>
     <string name="no_youtube_music_results">No results from YouTube Music</string>
@@ -975,6 +980,18 @@
     <string name="karaoke_enable">Turn on</string>
     <string name="advanced_automix">Advanced Automix</string>
     <string name="advanced_automix_subtitle">Mixes like a DJ: keeps the beats locked, makes each move on the beat, and cuts between songs that won\'t blend. No extra processing.</string>
+    <string name="automix_mix_style">Mix style</string>
+    <string name="automix_mix_style_subtitle">Choose how Automix plans each transition</string>
+    <string name="automix_style_smooth_crossfade">Smooth Crossfade</string>
+    <string name="automix_style_beat_match">Beat Match</string>
+    <string name="automix_style_phrase_match">Phrase Match</string>
+    <string name="automix_style_harmonic_mix">Harmonic Mix</string>
+    <string name="automix_style_vocal_aware">Vocal-Aware Mix</string>
+    <string name="automix_style_instrumental">Instrumental Transition</string>
+    <string name="automix_style_energy">Energy Transition</string>
+    <string name="automix_style_bass_swap">Bass Swap</string>
+    <string name="automix_style_ambient">Ambient Blend</string>
+    <string name="automix_style_clean_dj">Clean DJ Transition</string>
     <string name="no_lyrics_sources_enabled">None. Lyrics will not be fetched.</string>
     <string name="song_cache_large_subtitle">Keeps up to %1$s of downloaded audio on disk. This can take a noticeable share of your free space.</string>
     <string name="song_cache_limit_subtitle">Keeps downloaded audio on disk for instant seeking and replays</string>
@@ -997,7 +1014,7 @@
     </plurals>
     <string name="no_local_albums">Nothing here belongs to an album or playlist yet. Download a complete album or playlist and it will appear here.</string>
     <string name="play_your_replay">Play your Replay</string>
-    <string name="counted_on_device_with_bitchord">Counted on this device with Pineapple Music</string>
+    <string name="counted_on_device_with_pineapple_music">Counted on this device with Pineapple Music</string>
     <string name="this_month">This month</string>
     <string name="replay_this_week">This week</string>
     <string name="replay_period_weekly">Weekly</string>

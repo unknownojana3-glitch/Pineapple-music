@@ -24,6 +24,7 @@ import com.music.bitchord.data.sources.SourceKind
 import com.music.bitchord.playback.AutoMixVisualFeed
 import com.music.bitchord.playback.EqLayout
 import com.music.bitchord.playback.EqualizerPreset
+import com.music.bitchord.playback.smart.AutomixMixStyle
 import com.music.bitchord.ui.player.AutoMixArtworkPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -280,7 +281,7 @@ object AppSettings {
     val wifiOnlyDownloads = MutableStateFlow(true)
 
     /**
-     * Keep ordinary downloads in Music/BitChord where other music apps can see
+     * Keep ordinary downloads in Music/Pineapple Music where other music apps can see
      * them. Off (the default) keeps downloads in this app's private storage.
      * HLS downloads always stay private because they are a playlist package,
      * not one portable audio file.
@@ -325,6 +326,7 @@ object AppSettings {
      * See [com.music.bitchord.playback.smart.TransitionPlanner].
      */
     val smartFadeEnabled = MutableStateFlow(false)
+    val automixMixStyle = MutableStateFlow(AutomixMixStyle.ENERGY_TRANSITION)
 
     /**
      * BitChord's own haptic switch. On by default, like the controls that were
@@ -795,6 +797,13 @@ object AppSettings {
     val audioCacheLimitBytes = MutableStateFlow(DEFAULT_CACHE_LIMIT_BYTES)
 
     /**
+     * Keeps a bounded copy of streamed audio and prefetches the next track.
+     * Enabled by default to preserve the app's existing cache/read-ahead behavior.
+     */
+    val smartBufferingEnabled = MutableStateFlow(true)
+    val smartBufferingWifiOnly = MutableStateFlow(false)
+
+    /**
      * Whether Library's "On device" shelf carries the Cached songs folder —
      * the YouTube and JioSaavn tracks the song cache is holding. Off by
      * default: the cache is an implementation detail most people never need
@@ -1215,6 +1224,12 @@ object AppSettings {
         downloadLikedSongs.value = prefs.getBoolean(KEY_DOWNLOAD_LIKED_SONGS, false)
         crossfadeSeconds.value = prefs.getInt(KEY_CROSSFADE, 0)
         smartFadeEnabled.value = prefs.getBoolean(KEY_SMART_FADE, false)
+        automixMixStyle.value = runCatching {
+            AutomixMixStyle.valueOf(
+                prefs.getString(KEY_AUTOMIX_MIX_STYLE, AutomixMixStyle.ENERGY_TRANSITION.name)
+                    ?: AutomixMixStyle.ENERGY_TRANSITION.name,
+            )
+        }.getOrDefault(AutomixMixStyle.ENERGY_TRANSITION)
         hapticFeedbackEnabled.value = prefs.getBoolean(KEY_HAPTIC_FEEDBACK, true)
         HapticsSettings.enabled = hapticFeedbackEnabled.value
         _autoMixArtwork.value = AutoMixArtworkPreferences(
@@ -1351,6 +1366,8 @@ object AppSettings {
         lyricsSourceOrder.value = readLyricsSourceOrder()
         prioritizeSyllableSync.value = prefs.getBoolean(KEY_PRIORITIZE_SYLLABLE_SYNC, false)
         audioCacheLimitBytes.value = clampCacheLimit(prefs.getLong(KEY_CACHE_LIMIT, DEFAULT_CACHE_LIMIT_BYTES))
+        smartBufferingEnabled.value = prefs.getBoolean(KEY_SMART_BUFFERING, true)
+        smartBufferingWifiOnly.value = prefs.getBoolean(KEY_SMART_BUFFERING_WIFI_ONLY, false)
         showCacheFolder.value = prefs.getBoolean(KEY_SHOW_CACHE_FOLDER, false)
         lastfmEnabled.value = prefs.getBoolean(KEY_LASTFM_ENABLED, false)
         lastfmUsername.value = prefs.getString(KEY_LASTFM_USERNAME, "").orEmpty()
@@ -1586,6 +1603,11 @@ object AppSettings {
         }
         smartFadeEnabled.value = value
         prefs.edit().putBoolean(KEY_SMART_FADE, value).apply()
+    }
+
+    fun setAutomixMixStyle(value: AutomixMixStyle) {
+        automixMixStyle.value = value
+        prefs.edit().putString(KEY_AUTOMIX_MIX_STYLE, value.name).apply()
     }
 
     fun setHapticFeedbackEnabled(value: Boolean) {
@@ -2136,6 +2158,16 @@ object AppSettings {
         val clamped = clampCacheLimit(value)
         audioCacheLimitBytes.value = clamped
         prefs.edit().putLong(KEY_CACHE_LIMIT, clamped).apply()
+    }
+
+    fun setSmartBufferingEnabled(value: Boolean) {
+        smartBufferingEnabled.value = value
+        prefs.edit().putBoolean(KEY_SMART_BUFFERING, value).apply()
+    }
+
+    fun setSmartBufferingWifiOnly(value: Boolean) {
+        smartBufferingWifiOnly.value = value
+        prefs.edit().putBoolean(KEY_SMART_BUFFERING_WIFI_ONLY, value).apply()
     }
 
     private fun clampCacheLimit(value: Long): Long =
@@ -2721,6 +2753,7 @@ object AppSettings {
     private const val KEY_DOWNLOAD_LIKED_SONGS = "download_liked_songs"
     private const val KEY_CROSSFADE = "crossfade_seconds"
     private const val KEY_SMART_FADE = "smart_fade_enabled"
+    private const val KEY_AUTOMIX_MIX_STYLE = "automix_mix_style"
     private const val KEY_HAPTIC_FEEDBACK = "haptic_feedback_enabled"
     private const val KEY_AUTOMIX_ART_TRANSITION = "automix_art_transition"
     private const val KEY_AUTOMIX_MINI_ART_TRANSITION = "automix_mini_art_transition"
@@ -2761,6 +2794,8 @@ object AppSettings {
     private const val KEY_LISTEN_TOGETHER_BUTTON = "show_listen_together_button"
     private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
     private const val KEY_CACHE_LIMIT = "audio_cache_limit_bytes"
+    private const val KEY_SMART_BUFFERING = "smart_buffering_enabled"
+    private const val KEY_SMART_BUFFERING_WIFI_ONLY = "smart_buffering_wifi_only"
     private const val KEY_REDUCE_ANIMATION = "reduce_animation"
     private const val KEY_ONBOARDING_COMPLETE = "onboarding_complete"
     private const val KEY_HIGH_PERFORMANCE_MODE = "high_performance_mode"

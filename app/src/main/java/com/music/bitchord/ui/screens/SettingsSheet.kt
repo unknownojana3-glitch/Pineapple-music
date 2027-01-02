@@ -135,14 +135,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.viewinterop.AndroidView
 import com.music.bitchord.AppIcon
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -161,6 +155,7 @@ import com.music.bitchord.data.LocalMediaRepository
 import com.music.bitchord.data.NerdStats
 import com.music.bitchord.data.listentogether.ListenTogether
 import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.playback.smart.AutomixMixStyle
 import com.music.bitchord.data.settings.OutputPcmMode
 import com.music.bitchord.data.settings.BitPerfectMode
 import com.music.bitchord.playback.AudioOutputStatus
@@ -180,6 +175,20 @@ import com.music.bitchord.ui.player.fullBleedArtworkAvailable
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import java.util.Locale
+
+@StringRes
+private fun AutomixMixStyle.labelRes(): Int = when (this) {
+    AutomixMixStyle.SMOOTH_CROSSFADE -> R.string.automix_style_smooth_crossfade
+    AutomixMixStyle.BEAT_MATCH -> R.string.automix_style_beat_match
+    AutomixMixStyle.PHRASE_MATCH -> R.string.automix_style_phrase_match
+    AutomixMixStyle.HARMONIC_MIX -> R.string.automix_style_harmonic_mix
+    AutomixMixStyle.VOCAL_AWARE_MIX -> R.string.automix_style_vocal_aware
+    AutomixMixStyle.INSTRUMENTAL_TRANSITION -> R.string.automix_style_instrumental
+    AutomixMixStyle.ENERGY_TRANSITION -> R.string.automix_style_energy
+    AutomixMixStyle.BASS_SWAP -> R.string.automix_style_bass_swap
+    AutomixMixStyle.AMBIENT_BLEND -> R.string.automix_style_ambient
+    AutomixMixStyle.CLEAN_DJ_TRANSITION -> R.string.automix_style_clean_dj
+}
 
 /**
  * Grouped settings, in the shape phones have taught people to expect: inset
@@ -243,6 +252,7 @@ fun SettingsScreen(
     val metered by AppSettings.meteredConnection.collectAsStateWithLifecycle()
     val crossfade by AppSettings.crossfadeSeconds.collectAsStateWithLifecycle()
     val smartFade by AppSettings.smartFadeEnabled.collectAsStateWithLifecycle()
+    val automixMixStyle by AppSettings.automixMixStyle.collectAsStateWithLifecycle()
     val hapticFeedback by AppSettings.hapticFeedbackEnabled.collectAsStateWithLifecycle()
     val automixModels by AutomixModels.state.collectAsStateWithLifecycle()
     val automixPerformance by AppSettings.automixPerformanceMode.collectAsStateWithLifecycle()
@@ -302,6 +312,8 @@ fun SettingsScreen(
     val playingFormat by NerdStats.current.collectAsStateWithLifecycle()
     val playingDolbyAtmos = playingFormat?.isDolbyAtmos == true
     val cacheLimitBytes by AppSettings.audioCacheLimitBytes.collectAsStateWithLifecycle()
+    val smartBuffering by AppSettings.smartBufferingEnabled.collectAsStateWithLifecycle()
+    val smartBufferingWifiOnly by AppSettings.smartBufferingWifiOnly.collectAsStateWithLifecycle()
     val showCacheFolder by AppSettings.showCacheFolder.collectAsStateWithLifecycle()
     val downloadQuality by AppSettings.downloadQuality.collectAsStateWithLifecycle()
     val wifiOnlyDownloads by AppSettings.wifiOnlyDownloads.collectAsStateWithLifecycle()
@@ -670,7 +682,7 @@ fun SettingsScreen(
                     title = exportDownloadsTitle,
                     checked = exportDownloads,
                     onCheckedChange = AppSettings::setExportDownloads,
-                    subtitle = "Music/BitChord".takeIf { exportDownloads },
+                    subtitle = "Music/Pineapple Music".takeIf { exportDownloads },
                 )
             }
             val syncPlaylistsTitle = stringResource(R.string.sync_downloaded_playlists)
@@ -888,6 +900,63 @@ fun SettingsScreen(
                             subtitleEndPadding = 12.dp,
                         )
                     }
+                }
+            }
+            if (smartFade) {
+                var showMixStyleDialog by rememberSaveable { mutableStateOf(false) }
+                val mixStyleTitle = stringResource(R.string.automix_mix_style)
+                row(mixStyleTitle, "automix", "mix style", "beat", "phrase", "vocal", "energy") {
+                    SettingsRow(
+                        icon = SfIcons.Waves,
+                        title = mixStyleTitle,
+                        subtitle = stringResource(R.string.automix_mix_style_subtitle),
+                        value = stringResource(automixMixStyle.labelRes()),
+                        onClick = { showMixStyleDialog = true },
+                    )
+                }
+                if (showMixStyleDialog) {
+                    AlertDialog(
+                        onDismissRequest = { showMixStyleDialog = false },
+                        title = { Text(stringResource(R.string.automix_mix_style)) },
+                        text = {
+                            Column(
+                                modifier = Modifier
+                                    .heightIn(max = 480.dp)
+                                    .verticalScroll(rememberScrollState()),
+                            ) {
+                                AutomixMixStyle.entries.forEach { style ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                AppSettings.setAutomixMixStyle(style)
+                                                showMixStyleDialog = false
+                                            }
+                                            .padding(vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            text = stringResource(style.labelRes()),
+                                            modifier = Modifier.weight(1f),
+                                            style = MaterialTheme.typography.bodyLarge,
+                                        )
+                                        if (style == automixMixStyle) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Check,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(onClick = { showMixStyleDialog = false }) {
+                                Text(stringResource(R.string.done))
+                            }
+                        },
+                    )
                 }
             }
             // Karaoke is opt-in while in beta: it works every song out on the phone as it
@@ -1708,6 +1777,29 @@ fun SettingsScreen(
         val unlimitedLabel = stringResource(R.string.song_cache_unlimited)
         val cacheLimitLabel = if (cacheUnlimited) unlimitedLabel else formatCacheSize(cacheLimitMb)
         if (shows(SettingsCategory.STORAGE)) SearchableSettingsGroup(search, header = stringResource(R.string.storage)) {
+            val smartBufferingTitle = stringResource(R.string.smart_buffering)
+            row(smartBufferingTitle, "smart buffering", "prefetch", "track cache", "offline") {
+                SettingsRow(
+                    icon = SfIcons.Cached,
+                    title = smartBufferingTitle,
+                    subtitle = stringResource(R.string.smart_buffering_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = smartBuffering,
+                            onCheckedChange = AppSettings::setSmartBufferingEnabled,
+                        )
+                    },
+                    onClick = { AppSettings.setSmartBufferingEnabled(!smartBuffering) },
+                )
+                if (smartBuffering) {
+                    SettingsSubRow(
+                        title = stringResource(R.string.smart_buffering_wifi_only),
+                        subtitle = stringResource(R.string.smart_buffering_wifi_only_subtitle),
+                        checked = smartBufferingWifiOnly,
+                        onCheckedChange = AppSettings::setSmartBufferingWifiOnly,
+                    )
+                }
+            }
             val showCacheFolderTitle = stringResource(R.string.show_cache_folder)
             row(showCacheFolderTitle, "cache", "cached songs", "library", "folder") {
                 SettingsRow(
@@ -2141,39 +2233,15 @@ fun SettingsScreen(
         // The version line is the page's colophon, not a setting: it belongs to
         // the whole list, so it goes when the list is narrowed to a few rows.
         if (section == null && searchQuery.isBlank()) {
-        Text(
-            text = buildAnnotatedString {
-                append("bitchord $version  ")
-                val linkStyles = TextLinkStyles(
-                    style = SpanStyle(
-                        color = MaterialTheme.colorScheme.primary,
-                        textDecoration = TextDecoration.Underline,
-                    ),
-                )
-                withLink(LinkAnnotation.Url("https://github.com/kushagrasinghx/BitChord", linkStyles)) {
-                    append("GitHub")
-                }
-                append("  ")
-                withLink(LinkAnnotation.Url("https://github.com/kushagrasinghx", linkStyles)) {
-                    append("Developer")
-                }
-                append("  ")
-                withLink(LinkAnnotation.Url("https://discord.gg/pDdKfrdHY6", linkStyles)) {
-                    append("Discord")
-                }
-                append("  ")
-                withLink(LinkAnnotation.Url("https://bitchord.kushagrasingh.in/", linkStyles)) {
-                    append("Website")
-                }
-                append("\n~YouTube Music & Listen Together Backend")
-            },
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 24.dp, bottom = 8.dp),
-        )
+            Text(
+                text = "${stringResource(R.string.app_name)} $version",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 24.dp, bottom = 8.dp),
+            )
         }
     }
 
